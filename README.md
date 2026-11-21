@@ -101,3 +101,37 @@ npm run build
     </tr>
   </table>
 </div>
+
+
+---
+
+## Fork 发布说明（greatooo / 1.0.35）
+
+本仓库是 `3mptywhite/obsidian-canvas-viewer` 的 fork，由 `greatooo` 维护。上方为上游原版说明；本节说明本 fork 的发布内容。
+
+### 本次发布内容
+
+- 版本号：`1.0.35`（`manifest.json` 与 Release tag 一致）。
+- 发布文件来自本机已部署的 Canvas Viewer **1.0.34 构建产物**：`main.js` 89,604 B、含 `1.0.31`–`1.0.34` 全部改造特征码；`styles.css` 12,518 B。
+- 本次**仅做版本号提升与仓库化发布**，没有新增代码改动，也没有把 1.0.34 的 TypeScript 源码补入本仓库；上游源码保留在 `src/canvas-viewer/` 供参考。
+- 上游最新 Release 为 `1.0.2`，本 fork 用 `1.0.35` 与其区分。
+
+### 继承的改造（1.0.31–1.0.34）
+
+| 版本 | 改造点 |
+|---|---|
+| 1.0.31 | 快捷键桥：在 `window` 捕获阶段监听，避开 Obsidian 焦点链 |
+| 1.0.32 | 预览态点链接：`handlePreviewLinkClick` 早于 `enterEdit`；内链用 `newLeaf=true` 打开 |
+| 1.0.33 | `isEditableNode` 判断节点是否可编辑 |
+| 1.0.34 | `buildPlainSourceMap` + `_caretScan` 做源码行映射与光标扫描 |
+
+### 安装
+
+- **BRAT**：在 BRAT 中添加仓库 `greatooo/obsidian-canvas-viewer`，选择 `1.0.35` Release 安装。
+- **手动**：下载 Release 的 `main.js`、`manifest.json`、`styles.css`，放到库内 `.obsidian/plugins/canvas-viewer/` 后重启 Obsidian。
+
+### 已知说明
+
+- 仓库根目录的 `main.js` / `styles.css` 是发布产物，与 Release 资产逐字节相同。
+- 若要改代码，请以 `src/canvas-viewer/` 上游源码为起点重新构建；不要直接改产物。
+- 本 fork 未上游同步 PR；如上游后续更新，需手动合并。
