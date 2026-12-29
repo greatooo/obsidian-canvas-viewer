@@ -914,7 +914,7 @@ var CanvasViewerView = class extends import_obsidian.ItemView {
 
     const isCurrent = () => generation === this.renderGeneration;
 
-    const syncToCanvas = (text) => {
+    const syncToCanvas = (text, pushExternal = true) => {
       if (!isCurrent()) return;
       try {
         if (typeof node.setText === "function") {
@@ -934,7 +934,9 @@ var CanvasViewerView = class extends import_obsidian.ItemView {
         // === 双向同步：侧边栏预览窗口的编辑 → 外部编辑页面 ===
         // 仅当当前节点就是外部编辑关联的原节点时，把侧边栏编辑内容写入外部编辑文件，
         // Obsidian 原生编辑器检测到文件变化会自动刷新，实现"侧边栏 → 外部编辑页"同步
-        this.pushInlineEditToExternal(text);
+        if (pushExternal) {
+          this.pushInlineEditToExternal(text);
+        }
       } catch (e) {
         console.error("同步文本到 canvas 节点失败:", e);
       }
@@ -942,6 +944,7 @@ var CanvasViewerView = class extends import_obsidian.ItemView {
 
     let editorEl = null;
     let isEditing = false;
+    let inlineSaveTimer = null;
 
     const renderPreview = async (text) => {
       if (!isCurrent()) return;
@@ -1006,9 +1009,27 @@ var CanvasViewerView = class extends import_obsidian.ItemView {
       previewContainer.removeClass("text-node-clickable");
       // 根据内容自动撑高
       autoResizeEditor();
+      // === 0.12.29：一边编辑一边保存（120ms 防抖写回 Canvas 节点）===
+      const liveSave = () => {
+        if (inlineSaveTimer) {
+          clearTimeout(inlineSaveTimer);
+          inlineSaveTimer = null;
+        }
+        if (isEditing && editorEl) {
+          syncToCanvas(editorEl.value, false);
+        }
+      };
       editorEl.addEventListener("input", () => {
         autoResizeEditor();
+        if (inlineSaveTimer) {
+          clearTimeout(inlineSaveTimer);
+        }
+        inlineSaveTimer = setTimeout(() => {
+          inlineSaveTimer = null;
+          liveSave();
+        }, 120);
       });
+      editorEl.addEventListener("compositionend", liveSave);
       // 失焦自动保存
       editorEl.addEventListener("blur", () => {
         setTimeout(() => {
@@ -1027,6 +1048,10 @@ var CanvasViewerView = class extends import_obsidian.ItemView {
     };
 
     const exitEdit = async (save) => {
+      if (inlineSaveTimer) {
+        clearTimeout(inlineSaveTimer);
+        inlineSaveTimer = null;
+      }
       if (!isEditing || !editorEl) return;
       const newText = editorEl.value;
       isEditing = false;
@@ -1075,7 +1100,8 @@ var CanvasViewerView = class extends import_obsidian.ItemView {
       if (!isEditing) return;
       if (e.key === "Escape") {
         e.preventDefault();
-        exitEdit(false);
+        e.stopPropagation();
+        exitEdit(true);
       } else if (e.ctrlKey && e.key === "Enter") {
         e.preventDefault();
         exitEdit(true);
@@ -1730,6 +1756,7 @@ var CanvasViewerView = class extends import_obsidian.ItemView {
         previewContainer.addClass("text-node-clickable");
         let fileEditorEl = null;
         let fileEditing = false;
+        let fileInlineSaveTimer = null;
         const renderFilePreview = async () => {
           if (this.previewComponent) {
             try { this.previewComponent.unload(); } catch (e2) { /* noop */ }
@@ -1756,6 +1783,10 @@ var CanvasViewerView = class extends import_obsidian.ItemView {
           previewContainer.addClass("text-node-clickable");
         };
         const exitFileEdit = async (save) => {
+          if (fileInlineSaveTimer) {
+            clearTimeout(fileInlineSaveTimer);
+            fileInlineSaveTimer = null;
+          }
           if (!fileEditing || !fileEditorEl) return;
           const newText = fileEditorEl.value;
           fileEditing = false;
@@ -1795,11 +1826,42 @@ var CanvasViewerView = class extends import_obsidian.ItemView {
             fileEditorEl.style.height = Math.max(120, fileEditorEl.scrollHeight + 4) + "px";
           };
           resize();
-          fileEditorEl.addEventListener("input", resize);
+          const liveSaveFile = async () => {
+            if (!fileEditing || !fileEditorEl) return;
+            const el = fileEditorEl;
+            const newText = el.value;
+            try {
+              const oldText = await this.app.vault.read(file);
+              if (!fileEditing || fileEditorEl !== el) return;
+              if (oldText !== newText) {
+                await this.app.vault.modify(file, newText);
+              }
+            } catch (e2) {
+              console.error("Canvas Viewer: \u5B9E\u65F6\u4FDD\u5B58\u6587\u6863\u8282\u70B9\u5931\u8D25", e2);
+            }
+          };
+          fileEditorEl.addEventListener("input", () => {
+            resize();
+            if (fileInlineSaveTimer) {
+              clearTimeout(fileInlineSaveTimer);
+            }
+            fileInlineSaveTimer = setTimeout(() => {
+              fileInlineSaveTimer = null;
+              void liveSaveFile();
+            }, 120);
+          });
+          fileEditorEl.addEventListener("compositionend", () => {
+            if (fileInlineSaveTimer) {
+              clearTimeout(fileInlineSaveTimer);
+              fileInlineSaveTimer = null;
+            }
+            void liveSaveFile();
+          });
           fileEditorEl.addEventListener("keydown", (e2) => {
             if (e2.key === "Escape") {
               e2.preventDefault();
-              exitFileEdit(false);
+              e2.stopPropagation();
+              exitFileEdit(true);
             } else if (e2.ctrlKey && e2.key === "Enter") {
               e2.preventDefault();
               exitFileEdit(true);

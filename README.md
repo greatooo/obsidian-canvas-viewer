@@ -105,18 +105,21 @@ npm run build
 
 ---
 
-## Fork 发布说明（greatooo / 1.0.35）
+---
+
+## Fork 发布说明（greatooo / 1.0.36）
 
 本仓库是 `3mptywhite/obsidian-canvas-viewer` 的 fork，由 `greatooo` 维护。上方为上游原版说明；本节说明本 fork 的发布内容。
 
-### 本次发布内容
+### 本次发布内容（1.0.36，2026-12-29）
 
-- 版本号：`1.0.35`（`manifest.json` 与 Release tag 一致）。
-- 发布文件来自本机已部署的 Canvas Viewer **1.0.34 构建产物**：`main.js` 89,604 B、含 `1.0.31`–`1.0.34` 全部改造特征码；`styles.css` 12,518 B。
-- 本次**仅做版本号提升与仓库化发布**，没有新增代码改动，也没有把 1.0.34 的 TypeScript 源码补入本仓库；上游源码保留在 `src/canvas-viewer/` 供参考。
-- 上游最新 Release 为 `1.0.2`，本 fork 用 `1.0.35` 与其区分。
+- 版本号：`1.0.36`（`manifest.json`、`versions.json` 与 Release tag 一致）。
+- **核心新功能：一边编辑一边保存 + Esc 仅退出编辑模式并保留输入内容**
+  - 选中白板节点、在侧边栏进入编辑状态后，`input` / `compositionend` 以 120ms 防抖实时写回：文本节点写回 Canvas 节点（编辑中不额外频繁推外部编辑文件），文档节点写 `vault.modify`（带退出即不写的竞态守卫）。
+  - 按 Esc 立即保存已输入内容、**仅退出编辑模式**，不再清空/回滚刚输入的文字；预览以新内容重渲染。
+  - 修改直接作用于 1.0.35 的 `main.js`（91,791 B，sha256 `1caa0303d992b9a3…`），含 10 处精确补丁；`manifest.json` 版本升为 `1.0.36`，`authorUrl` 指向本 fork。
 
-### 继承的改造（1.0.31–1.0.34）
+### 版本沿革
 
 | 版本 | 改造点 |
 |---|---|
@@ -124,10 +127,12 @@ npm run build
 | 1.0.32 | 预览态点链接：`handlePreviewLinkClick` 早于 `enterEdit`；内链用 `newLeaf=true` 打开 |
 | 1.0.33 | `isEditableNode` 判断节点是否可编辑 |
 | 1.0.34 | `buildPlainSourceMap` + `_caretScan` 做源码行映射与光标扫描 |
+| 1.0.35 | fork 首个 Release：把本机 1.0.34 构建产物仓库化发布（Release `453556811`，无新增代码改动） |
+| **1.0.36** | **编辑实时保存 + Esc 仅退出编辑模式并保留内容（91,791 B）** |
 
 ### 安装
 
-- **BRAT**：在 BRAT 中添加仓库 `greatooo/obsidian-canvas-viewer`，选择 `1.0.35` Release 安装。
+- **BRAT**：在 BRAT 中添加仓库 `greatooo/obsidian-canvas-viewer`，选择 `1.0.36` Release 安装。
 - **手动**：下载 Release 的 `main.js`、`manifest.json`、`styles.css`，放到库内 `.obsidian/plugins/canvas-viewer/` 后重启 Obsidian。
 
 ### 已知说明
